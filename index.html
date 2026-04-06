@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart Budget System</title>
+
+    <style>
+        body {
+            font-family: 'Segoe UI';
+            margin: 0;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            text-align: center;
+             }
+
+        h2 {
+            padding: 20px;
+           }
+
+        .container 
+        {
+            width: 70%;
+            margin: auto;
+            background: rgba(255,255,255,0.1);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        input 
+        {
+            padding: 10px;
+            margin: 8px;
+            border-radius: 8px;
+            border: none;
+            width: 180px;
+        }
+
+        button 
+        {
+            padding: 10px 15px;
+            margin: 8px;
+            border: none;
+            border-radius: 8px;
+            background: #00c6ff;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover 
+        {
+            background: #0072ff;
+        }
+
+        table {
+            width: 100%;
+            margin-top: 20px;
+            border-collapse: collapse;
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+        }
+
+        th 
+        {
+            background: rgba(0,0,0,0.3);
+        }
+
+        th, td 
+        {
+            padding: 10px;
+        }
+
+        tr.selected 
+        {
+            background: rgba(0,255,0,0.4);
+        }
+
+        #result 
+        {
+            margin-top: 20px;
+            font-size: 18px;
+            color: #00ffcc;
+        }
+
+        .efficiency 
+        {
+            color: yellow;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<h2>💰 Smart Budget System</h2>
+
+<div class="container">
+
+
+<input id="budget" placeholder="Total Budget"><br>
+
+<input id="amount" placeholder="Amount">
+<input id="priority" placeholder="Priority">
+
+<br>
+
+<button onclick="addRequest()">➕ Add</button>
+<button onclick="allocate()">⚙️ Allocate</button>
+
+
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Amount</th>
+            <th>Priority</th>
+        </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+</table>
+
+
+<h3 id="result">No result yet</h3>
+
+</div>
+
+<script>
+
+let requests = [];
+let id = 1;
+
+
+function addRequest() {
+    let amount = document.getElementById("amount").value;
+    let priority = document.getElementById("priority").value;
+
+    if (amount === "" || priority === "") {
+        alert("Enter values!");
+        return;
+    }
+
+    requests.push({
+        id: id,
+        amount: parseInt(amount),
+        priority: parseInt(priority)
+    });
+
+    id++;
+
+    display();
+}
+
+
+function display(selected = []) {
+    let body = document.getElementById("tableBody");
+    body.innerHTML = "";
+
+    requests.forEach(r => {
+        let highlight = selected.includes(r.id) ? "class='selected'" : "";
+
+        body.innerHTML += `
+            <tr ${highlight}>
+                <td>${r.id}</td>
+                <td>${r.amount}</td>
+                <td>${r.priority}</td>
+            </tr>
+        `;
+    });
+}
+
+
+function allocate() {
+    let budget = parseInt(document.getElementById("budget").value);
+
+    if (isNaN(budget)) {
+        alert("Enter budget!");
+        return;
+    }
+
+    let n = requests.length;
+
+    let dp = Array.from({ length: n + 1 }, () =>
+        Array(budget + 1).fill(false)
+    );
+
+    for (let i = 0; i <= n; i++) dp[i][0] = true;
+
+    for (let i = 1; i <= n; i++) {
+        for (let j = 1; j <= budget; j++) {
+            if (requests[i - 1].amount <= j) {
+                dp[i][j] =
+                    dp[i - 1][j] ||
+                    dp[i - 1][j - requests[i - 1].amount];
+            } else {
+                dp[i][j] = dp[i - 1][j];
+            }
+        }
+    }
+
+    let best = budget;
+    while (best >= 0 && !dp[n][best]) best--;
+
+    let selected = [];
+    let i = n, j = best;
+
+    while (i > 0 && j > 0) {
+        if (dp[i][j] && !dp[i - 1][j]) {
+            selected.push(requests[i - 1].id);
+            j -= requests[i - 1].amount;
+        }
+        i--;
+    }
+
+    selected.reverse();
+
+    display(selected);
+
+    
+    let efficiency = ((best / budget) * 100).toFixed(2);
+
+    document.getElementById("result").innerHTML =
+        `Used: ${best} |  Remaining: ${budget - best}
+         <br>📌 Selected IDs: ${selected.join(", ")}
+         <br><span class="efficiency">⚡ Efficiency: ${efficiency}%</span>`;
+}
+
+</script>
+
+</body>
+</html>
